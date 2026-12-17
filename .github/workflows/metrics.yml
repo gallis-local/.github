@@ -32,8 +32,11 @@ jobs:
         with:
           # Pull requests only prove the render and style steps work.
           commit: ${{ github.event_name != 'pull_request' }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         if: github.event_name == 'pull_request'
         with:
           name: github-metrics
           path: github-metrics*.svg
+          # The checkout folder is named .github, which upload-artifact counts as hidden.
+          include-hidden-files: true
+          if-no-files-found: error
