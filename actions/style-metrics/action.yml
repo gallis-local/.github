@@ -1,0 +1,38 @@
+name: Style GitHub metrics
+description: >-
+  Makes a lowlighter/metrics SVG resizable (adds a viewBox), writes light and dark copies in GitHub's Primer colours,
+  and commits them. Run lowlighter/metrics with output_action none first.
+inputs:
+  source:
+    description: The rendered SVG lowlighter left in /metrics_renders.
+    default: /metrics_renders/github-metrics.svg
+  output:
+    description: Path in the repository for the light copy; the dark copy gets a -dark suffix.
+    default: github-metrics.svg
+  commit:
+    description: Commit and push the two files when they changed.
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - name: Style
+      shell: bash
+      env:
+        SOURCE: ${{ inputs.source }}
+        OUTPUT: ${{ inputs.output }}
+      run: python3 "$GITHUB_ACTION_PATH/style_metrics.py" "$SOURCE" "$OUTPUT"
+    - name: Commit
+      if: inputs.commit == 'true'
+      shell: bash
+      env:
+        OUTPUT: ${{ inputs.output }}
+      run: |
+        dark="${OUTPUT%.svg}-dark.svg"
+        git add -- "$OUTPUT" "$dark"
+        if git diff --cached --quiet; then
+          echo "Metrics unchanged."
+          exit 0
+        fi
+        git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+          commit -q -m "Update $OUTPUT - [Skip GitHub Action]"
+        git push -q
